@@ -106,6 +106,27 @@ RIGHT panel '<scenario B>': <visual of B> → outcome label '<result B>' (red/do
 Emphasize the divergence between the two. Clean diagram style, legible numbers.
 ```
 
+## Code-Oriented Pattern
+
+### Pattern: Code Execution Map
+
+CLI template: `code-execution-map` (≥ 0.7.0). Use when the input is a source snippet and the goal is to *see* how it runs: where each value lives (host/device, stack/heap, the grid→block→thread fabric) and what each line does. Two memory/hardware domains side by side with numbered, arrowed per-line steps. Prefer the CLI template; fall back to the inline form below if it's absent.
+
+```
+A technical "code execution map" titled '<what the program does>' for this <language> program.
+Two large bordered domains side by side.
+LEFT domain '<left duality, e.g. Host — CPU + system RAM>': <the concrete objects there:
+stack scalars, heap arrays with sizes and values>.
+RIGHT domain '<right duality, e.g. Device — GPU global memory + execution grid>': <objects;
+for CUDA a grid of blocks, each block a strip of N thread cells, each thread labeled with
+i = blockIdx.x*blockDim.x + threadIdx.x>.
+Overlay numbered arrowed steps mapping each key line: 1) <line→action, source→dest>; 2) ...; 5) ...
+Each step is a numbered circular badge on an arrow. Thin leader-line labels on every region/object.
+Flat isometric technical infographic, cool blue left / warm orange right, legible labels, no photorealism.
+```
+
+For the index math itself (one block exploded into thread cells, `i = blockIdx.x*blockDim.x + threadIdx.x = N`), generate a **second** focused image rather than crowding the map.
+
 ## Dimension-Specific Recipes
 
 Pair these prompt fragments with the right style to cover common explanatory dimensions of a concept.

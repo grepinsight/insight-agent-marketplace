@@ -1,6 +1,6 @@
 ---
 name: gen-image
-description: "Generate one or more images via the gen-image CLI and return image links ready to paste into notes or docs. For explicit image-generation requests, standalone or batch, AND for turning a transcript (raw or speaker-resolved, e.g. an auto-podcast) into a set of per-topic images. Use when the user says '/gen-image', 'generate an image of X', 'make me N images about Y', 'generate visuals for this', or 'make images for this podcast/transcript/interview'."
+description: "Generate one or more images via the gen-image CLI and return image links ready to paste into notes or docs. For explicit image-generation requests, standalone or batch; for turning a transcript (raw or speaker-resolved, e.g. an auto-podcast) into a set of per-topic images; AND for turning a code snippet into a memory/execution diagram (where data lives + what each line does). Use when the user says '/gen-image', 'generate an image of X', 'make me N images about Y', 'generate visuals for this', 'make images for this podcast/transcript/interview', or 'visualize how this code runs'."
 license: MIT
 allowed-tools:
   - Read
@@ -37,6 +37,7 @@ If `gen-image` is not found, tell the user to install it and set a key, then sto
 - "regenerate the images in this note" (after a model switch)
 - "create visuals for this concept"
 - "make images for this podcast / transcript / interview" → see **Transcript Mode** below
+- "visualize how this code runs" / "explain this code" / "show the memory layout / stack / heap / grid-block-thread for this" → see **Code Explainer Mode** below
 
 ## Step 0, Load Skill Config (do this first)
 
@@ -117,7 +118,7 @@ Always structure prompts with:
 3. **Color palette**: name 2-3 colors, e.g. "navy + gold + green"
 4. **Style hint at end**: "flat infographic style, clean typography, no photorealism"
 
-Vague prompts produce garbage. See `references/prompt-patterns.md` for reusable templates (split-panel, process flow, analogy mapping, system, problem-viz, data-insight, plus the transcript-oriented spectrum-triad / metaphor-mapping / thought-experiment patterns) plus naming and embedding rules.
+Vague prompts produce garbage. See `references/prompt-patterns.md` for reusable templates (split-panel, process flow, analogy mapping, system, problem-viz, data-insight, plus the transcript-oriented spectrum-triad / metaphor-mapping / thought-experiment patterns, plus the code-oriented code-execution-map pattern) plus naming and embedding rules.
 
 ## Workflow
 
@@ -255,6 +256,40 @@ If a topic has no concrete visual after distillation, it was mis-ranked in T1, d
 | Step-by-step process / mechanism | (inline) process-flow | `manga-strip` |
 
 These templates require the `gen-image` CLI **≥ 0.6.0**. Verify with `gen-image --list-templates`; if a template is absent, fall back to the inline prompt patterns in `references/prompt-patterns.md` with the same style. Run `gen-image --show-template <name>` to see each template's `--var` slots.
+
+## Code Explainer Mode (code → memory/execution diagram)
+
+When the input is a **source snippet** and the user wants to *see* how it runs, not a generic illustration, use the `code-execution-map` CLI template (≥ **0.7.0**). It renders two memory/hardware domains side by side and overlays numbered, arrowed steps mapping each key line to what it does and where data moves.
+
+The two domains flex to whatever duality the code has:
+
+| Code shape | `left_domain` | `right_domain` |
+|---|---|---|
+| GPU / CUDA / accelerator | Host , CPU + system RAM (stack frame + heap arrays) | Device , global memory + the grid→block→thread fabric |
+| Plain C / systems | Stack , frames and locals | Heap , malloc'd objects |
+| Client/server, producer/consumer | one side | the other side |
+
+Read the snippet, then fill the slots from it (this is the skill's job, the user shouldn't have to):
+
+```bash
+gen-image --template code-execution-map \
+  --var title="<what the program does, one line>" \
+  --var language="<e.g. CUDA C>" \
+  --var left_domain="<left duality + what hardware/region>" \
+  --var left_contents="<the concrete objects there: stack scalars, heap arrays w/ sizes & values>" \
+  --var right_domain="<right duality>" \
+  --var right_contents="<concrete objects; for CUDA describe the grid of blocks of N threads, each thread's index formula>" \
+  --var step_1="<line 1 → what it does, source→dest>" \
+  --var step_2="..." --var step_3="..." --var step_4="..." --var step_5="..." \
+  --size 1792x1024 -o "$ASSETS/<slug>-execution-map.png"
+```
+
+- Use **landscape** (`--size 1792x1024`), the two-domain layout needs the width.
+- This is a **text-heavy** image (labels, index math, array values), confirm the active model is the text-heavy / Gemini pro-image one per **Model Selection**.
+- The 5 `step_N` slots are the per-line mapping. If the snippet's salient operations don't fit five, fold related lines into one step (allocate, copy-in, compute, copy-out, free is a common five).
+- For the index math itself (the real "aha" of CUDA: `i = blockIdx.x*blockDim.x + threadIdx.x`), a **second, focused image** zooming on one block exploded into thread cells often lands better than cramming it into the map. Generate it as an inline `custom`-style prompt.
+
+Requires `gen-image` CLI **≥ 0.7.0**; verify with `gen-image --list-templates`. If absent, fall back to the **Code Execution Map** inline pattern in `references/prompt-patterns.md`.
 
 ## Cost Awareness
 

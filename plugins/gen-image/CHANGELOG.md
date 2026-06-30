@@ -3,6 +3,22 @@
 All notable changes to the gen-image plugin are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); this plugin uses semantic versioning.
 
+## [0.5.0]: 2026-06-30
+
+### Added
+- **Code Explainer Mode** in `SKILL.md`: turn a source snippet into a
+  memory/execution diagram , where each value lives (host/device, stack/heap,
+  the grid→block→thread fabric) and what each line does , via the
+  `code-execution-map` first-class template in the `gen-image` CLI (≥ 0.7.0).
+  Includes a two-domain slot-filling recipe, the landscape/text-heavy-model
+  guidance, and the "second image for the index math" tip.
+- A code-oriented prompt pattern (`Code Execution Map`) in
+  `references/prompt-patterns.md` as the inline fallback when the CLI template
+  is absent.
+
+### Changed
+- Skill description, trigger list, and README now cover code-snippet input.
+
 ## [0.4.0]: 2026-06-29
 
 ### Added
