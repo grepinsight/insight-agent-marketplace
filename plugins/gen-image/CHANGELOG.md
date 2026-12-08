@@ -3,6 +3,12 @@
 All notable changes to the gen-image plugin are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); this plugin uses semantic versioning.
 
+## [0.6.1]: 2026-12-09
+
+### Fixed
+- The Prerequisites note said the CLI has no `--version` flag. It has one from
+  0.12.0 on; the flag check stays, since it works on every CLI version.
+
 ## [0.6.0]: 2026-12-08
 
 ### Added

@@ -29,7 +29,7 @@ gen-image --show-config | grep -E "provider|model"
 
 If `gen-image` is not found, tell the user to install it and set a key, then stop.
 
-Some flags below need a recent CLI. The CLI has no `--version` flag, so check for the flags themselves once per session and use only what is listed:
+Some flags below need a recent CLI. `gen-image --version` exists only from 0.12.0 on, so check for the flags themselves once per session (this works on every version) and use only what is listed:
 
 ```bash
 gen-image --help | grep -oE -- '--(model|no-copy)' | sort -u
