@@ -3,6 +3,25 @@
 All notable changes to the gen-image plugin are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); this plugin uses semantic versioning.
 
+## [0.6.0]: 2026-12-08
+
+### Added
+- **Per-run model selection**: the skill passes `--model <id>` (CLI ≥ 0.10.0)
+  to draw one image with the model that fits it, leaving the user's default
+  model alone. Older CLIs fall back to switching the global config.
+- `--no-copy` (CLI ≥ 0.9.0) on every agent-driven run, so a batch never
+  overwrites the clipboard.
+- WebP output: a `.webp` output name saves WebP (CLI ≥ 0.8.0, needs `cwebp`).
+- A capability check in Prerequisites (the CLI has no `--version` flag, so the
+  skill greps `--help` for the flags it wants).
+- The Gemini "flash-lite" class as the fastest, cheapest option.
+
+### Fixed
+- Removed the claim that the CLI has no per-call `--model` flag (SKILL.md and
+  README).
+- `marketplace.json` listed the plugin at 0.3.1 with a pre-Transcript-Mode
+  description; it now matches `plugin.json`.
+
 ## [0.5.0]: 2026-06-30
 
 ### Added

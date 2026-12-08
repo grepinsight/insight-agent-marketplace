@@ -1,4 +1,6 @@
 .DS_Store
+.env
+.env.*
 *.log
 
 # generated image outputs (in case anyone runs the skill from inside the repo)

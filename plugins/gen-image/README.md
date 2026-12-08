@@ -35,6 +35,8 @@ Verify it works:
 gen-image --show-config | grep -E "provider|model"
 ```
 
+The skill works with any CLI version and uses newer flags when `gen-image --help` lists them: `--model` (≥ 0.10.0) to pick a model for one run, `--no-copy` (≥ 0.9.0) to leave your clipboard alone, and `.webp` output (≥ 0.8.0, needs `cwebp`).
+
 ## Configuration
 
 The plugin works out of the box with sane defaults. To adapt it to a personal note system (custom output dirs, a model map, Obsidian wikilinks), drop in an **optional** config file.
@@ -57,7 +59,7 @@ The plugin works out of the box with sane defaults. To adapt it to a personal no
 | `cost.<model-id>` | Per-image USD cost for an exact cost note | generic $0.01–$0.04 estimate |
 | `extended_reference` | Path to an extra prompt/style reference (e.g. a style-to-dimension map) | none |
 
-Full schema and behavior: [`skills/gen-image/references/skill-config.md`](skills/gen-image/references/skill-config.md). The model itself is global CLI config (`gen-image --edit-config`), there is no per-call `--model` flag.
+Full schema and behavior: [`skills/gen-image/references/skill-config.md`](skills/gen-image/references/skill-config.md). The default model is CLI config (`gen-image --edit-config`); the skill picks a model for a single run with `--model <id>`, leaving that default alone.
 
 ## Install
 

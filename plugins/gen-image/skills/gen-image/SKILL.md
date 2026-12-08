@@ -29,6 +29,18 @@ gen-image --show-config | grep -E "provider|model"
 
 If `gen-image` is not found, tell the user to install it and set a key, then stop.
 
+Some flags below need a recent CLI. The CLI has no `--version` flag, so check for the flags themselves once per session and use only what is listed:
+
+```bash
+gen-image --help | grep -oE -- '--(model|no-copy)' | sort -u
+```
+
+| Flag or feature | CLI version | If absent |
+|---|---|---|
+| `--model <id>` (one run, config untouched) | ≥ 0.10.0 | switch the global model with `gen-image --edit-config` |
+| `--no-copy` (leave the clipboard alone) | ≥ 0.9.0 | omit it; the CLI may copy an image link to the clipboard |
+| `-o <name>.webp` (WebP output, needs `cwebp` on `PATH`) | ≥ 0.8.0 | save `.png` |
+
 ## When to Invoke
 
 - `/gen-image <description>`
@@ -64,30 +76,39 @@ If it exists, `Read` it and let its values override the defaults below. Every ke
 | Thing | Default | Override |
 |---|---|---|
 | Output dir | `output.note_resolver` if note-bound and configured; else `assets/` beside the note; else `output.standalone_dir`; else cwd | Ask only when context is genuinely ambiguous |
-| Filename slug | `<topic-kebab>-<index>.png` or a descriptive per-image name | User can specify |
+| Filename slug | `<topic-kebab>-<index>.png` or a descriptive per-image name | User can specify; a `.webp` name saves WebP, about 80% smaller (see Prerequisites) |
 | Style | Auto-select from the presets below based on content | `--style <preset>` |
-| Model | Active config (`gen-image --show-config`) | `gen-image --edit-config` (global, there is **no** per-call `--model` flag) |
+| Model | Active config (`gen-image --show-config`) | `--model <id>` for one run; `gen-image --edit-config` to change the default |
 | Link format | `config.link_format`, else `markdown` | per request |
 | Parallelism | All in parallel when N>1 | — |
 
 ## Model Selection (has a real quality delta)
 
-There is **no per-call `--model` flag**, the model is global config. The skill's job is to make sure the *active* model fits the task. If the config provides concrete model ids under `[models]`, prefer those exact ids; otherwise reason by model class.
+The CLI has a default model in its config, and `--model <id>` (`-m`) overrides it for one run without touching that config. The skill's job is to make sure each image is drawn by a model that fits the task. If the skill config provides concrete model ids under `[models]`, prefer those exact ids; otherwise pick an id of the right class from `gen-image --list-models`.
 
 | Use-case | Config key | Class fallback (no config) |
 |---|---|---|
 | **Data viz / infographics / any image with labels, numbers, or text** | `models.text_heavy` | a Gemini "pro image" model (best text rendering by a wide margin) |
 | Photorealistic or painterly subject, text absent or incidental | `models.photoreal` | an OpenAI `gpt-image` model |
-| Fast / cheap iterations, quality secondary | `models.fast_cheap` | a Gemini "flash image" model |
+| Fast / cheap iterations, quality secondary | `models.fast_cheap` | a Gemini "flash image" model, or its "flash-lite" sibling when listed (about half the time and cost) |
 | Cost-sensitive bulk, no text | `models.bulk_no_text` | a smaller/mini image model |
 
-Before generating, ask: **"Does this image need legible text/numbers?"** If yes, make sure the active model is the text-heavy one (`models.text_heavy`, or a Gemini pro-image model). Verify with `gen-image --show-config` (or `gen-image --list-models`, which marks the active one). If it has been changed, reset via `gen-image --edit-config`.
+Before generating, ask: **"Does this image need legible text/numbers?"** If yes, the image must come from the text-heavy model (`models.text_heavy`, or a Gemini pro-image model).
 
-Check current config once per session:
+Check the active model once per session (`--list-models` marks it and prints every valid id):
 
 ```bash
 gen-image --show-config | grep -E "provider|model"
+gen-image --list-models
 ```
+
+When the active model does not fit the image, pass the right one for that run and leave the user's default alone:
+
+```bash
+gen-image "<prompt>" --model <id-from-list-models> --style diagram-alternative -o "$ASSETS/<slug>.png"
+```
+
+An unknown id exits with status 2 and prints the valid ones. On a CLI older than 0.10.0 (no `--model` in `--help`), the model is global only: switch it with `gen-image --edit-config`, generate, and tell the user the default changed.
 
 ## Style Selection
 
@@ -159,16 +180,18 @@ For N>1, launch all with `&` and `wait`:
 
 ```bash
 # $ASSETS comes from Step 2
-gen-image "<prompt 1>" --style diagram-alternative -o "$ASSETS/<slug>-1.png" &
+gen-image "<prompt 1>" --style diagram-alternative --no-copy -o "$ASSETS/<slug>-1.png" &
 P1=$!
-gen-image "<prompt 2>" --style diagram-alternative -o "$ASSETS/<slug>-2.png" &
+gen-image "<prompt 2>" --style diagram-alternative --no-copy -o "$ASSETS/<slug>-2.png" &
 P2=$!
 # ... up to N
 wait $P1 $P2
 ls -la "$ASSETS"/<slug>-*.png
 ```
 
-Run in the background (e.g. with `run_in_background: true`) so you don't block on the Bash call. Each image is roughly 20-40s.
+Pass `--no-copy` on every agent-driven run (when the CLI has it), so a batch never overwrites the user's clipboard. Add `--model <id>` per image when the batch mixes text-heavy and text-free images.
+
+Run in the background (e.g. with `run_in_background: true`) so you don't block on the Bash call. Each image takes roughly 5-40s depending on the model.
 
 ### Step 4, verify
 
@@ -176,7 +199,7 @@ Gemini may return JPEG despite a `.png` extension. This is harmless (most render
 
 ```bash
 stat -f '%z bytes  %N' <path>   # 0 bytes = failure (macOS); use `stat -c` on Linux
-file <path>                     # should show JPEG or PNG
+file <path>                     # should show JPEG or PNG (or Web/P for a .webp output)
 ```
 
 Don't parse `ls -la` columns for byte counts, use `stat`.
@@ -281,11 +304,11 @@ gen-image --template code-execution-map \
   --var right_contents="<concrete objects; for CUDA describe the grid of blocks of N threads, each thread's index formula>" \
   --var step_1="<line 1 → what it does, source→dest>" \
   --var step_2="..." --var step_3="..." --var step_4="..." --var step_5="..." \
-  --size 1792x1024 -o "$ASSETS/<slug>-execution-map.png"
+  --size 1792x1024 --no-copy -o "$ASSETS/<slug>-execution-map.png"
 ```
 
 - Use **landscape** (`--size 1792x1024`), the two-domain layout needs the width.
-- This is a **text-heavy** image (labels, index math, array values), confirm the active model is the text-heavy / Gemini pro-image one per **Model Selection**.
+- This is a **text-heavy** image (labels, index math, array values), draw it with the text-heavy / Gemini pro-image model per **Model Selection** (`--model <id>` when that is not the active one).
 - The 5 `step_N` slots are the per-line mapping. If the snippet's salient operations don't fit five, fold related lines into one step (allocate, copy-in, compute, copy-out, free is a common five).
 - For the index math itself (the real "aha" of CUDA: `i = blockIdx.x*blockDim.x + threadIdx.x`), a **second, focused image** zooming on one block exploded into thread cells often lands better than cramming it into the map. Generate it as an inline `custom`-style prompt.
 
@@ -299,13 +322,14 @@ If `[cost]` maps the active model id to a per-image price, use it for an exact t
 
 - **`.png` extension on JPEG files**: the model returns JPEG; the filename is what the user asked for. Harmless for most renderers.
 - **0-byte outputs**: the CLI may report success while the file is empty (transient API error or rate limit). Retry the failures individually.
-- **Text comes out garbled**: the active model isn't the text-heavy one. There is no per-call `--model` flag, switch the global model with `gen-image --edit-config` (verify with `gen-image --show-config`).
+- **Text comes out garbled**: the image was drawn by a model that is weak at text. Regenerate with `--model <text-heavy id>` (on a CLI older than 0.10.0, switch the global model with `gen-image --edit-config`).
+- **A `.webp` output fails**: WebP needs `cwebp` on `PATH`; the CLI stops with the install command instead of writing a PNG under a `.webp` name. Install it, or save `.png`.
 - **Parallel failures**: sometimes one of N fails silently. After `wait`, run `stat` on every output and retry any 0-byte files.
-- **Config drift**: the user may have switched models earlier. Confirm with `--show-config` if results look wrong.
+- **Config drift**: the user may have switched the default model earlier. Confirm with `--show-config` if results look wrong, and prefer `--model` over editing their config.
 
 ## Config Changes
 
-If the user asks to change the default model/provider:
+A one-off model choice needs no config change: pass `--model <id>`. If the user asks to change the **default** model/provider:
 
 1. Read `~/.config/gen-image/config.toml` (the CLI's own config)
 2. Edit it with the `Edit` tool (not `sed`)

@@ -22,7 +22,7 @@ link_format = "markdown"
 
 # Optional path to an extended prompt/style reference the skill should consult,
 # e.g. a style-to-dimension mapping for your own note system.
-# NOTE: this is a TOP-LEVEL key — in TOML a bare key must appear BEFORE any [table]
+# NOTE: this is a TOP-LEVEL key. In TOML a bare key must appear BEFORE any [table]
 # header, otherwise it gets nested into that table. Keep it up here.
 extended_reference = ""
 
@@ -39,7 +39,8 @@ standalone_dir = ""
 
 [models]
 # Concrete model ids for the active gen-image CLI, mapped to use-cases.
-# The skill uses these to (a) verify the active model fits the task and (b) advise a switch.
+# The skill uses these to (a) verify the active model fits the task and (b) pass the right id
+# as `--model` for one run when it does not.
 # Leave unset to let the skill reason by model *class* instead.
 text_heavy   = ""   # data viz / infographics / labels / numbers  (best text rendering)
 photoreal    = ""   # photorealistic or painterly, text absent
