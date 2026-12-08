@@ -35,7 +35,7 @@ Verify it works:
 gen-image --show-config | grep -E "provider|model"
 ```
 
-The skill works with any CLI version and uses newer flags when `gen-image --help` lists them: `--model` (≥ 0.10.0) to pick a model for one run, `--no-copy` (≥ 0.9.0) to leave your clipboard alone, and `.webp` output (≥ 0.8.0, needs `cwebp`).
+The skill works with any CLI version and uses newer flags when `gen-image --help` lists them: `--model` (≥ 0.10.0) to pick a model for one run, `--no-copy` (≥ 0.9.0) to leave your clipboard alone, `.webp` output (≥ 0.8.0, needs `cwebp`), and `--json` (≥ 0.13.0) to verify each image from the CLI's own report instead of `stat` and `file`.
 
 ## Configuration
 

@@ -32,11 +32,12 @@ If `gen-image` is not found, tell the user to install it and set a key, then sto
 Some flags below need a recent CLI. `gen-image --version` exists only from 0.12.0 on, so check for the flags themselves once per session (this works on every version) and use only what is listed:
 
 ```bash
-gen-image --help | grep -oE -- '--(model|no-copy)' | sort -u
+gen-image --help | grep -oE -- '--(model|no-copy|json)' | sort -u
 ```
 
 | Flag or feature | CLI version | If absent |
 |---|---|---|
+| `--json` (result as JSON on stdout: real path, format, bytes) | ≥ 0.13.0 | verify with `stat` and `file` (Step 4) |
 | `--model <id>` (one run, config untouched) | ≥ 0.10.0 | switch the global model with `gen-image --edit-config` |
 | `--no-copy` (leave the clipboard alone) | ≥ 0.9.0 | omit it; the CLI may copy an image link to the clipboard |
 | `-o <name>.webp` (WebP output, needs `cwebp` on `PATH`) | ≥ 0.8.0 | save `.png` |
@@ -95,7 +96,7 @@ The CLI has a default model in its config, and `--model <id>` (`-m`) overrides i
 
 Before generating, ask: **"Does this image need legible text/numbers?"** If yes, the image must come from the text-heavy model (`models.text_heavy`, or a Gemini pro-image model).
 
-Check the active model once per session (`--list-models` marks it and prints every valid id):
+Check the active model once per session (`--list-models` marks it and prints every valid id; with `--json` it is an array of `{provider, id, description, active}`):
 
 ```bash
 gen-image --show-config | grep -E "provider|model"
@@ -195,7 +196,25 @@ Run in the background (e.g. with `run_in_background: true`) so you don't block o
 
 ### Step 4, verify
 
-Gemini may return JPEG despite a `.png` extension. This is harmless (most renderers content-sniff). Check with:
+**With `--json` (CLI ≥ 0.13.0)**, add `--json` to each run and send its stdout to a file. Progress text goes to stderr, so the file holds one object per image:
+
+```bash
+gen-image "<prompt 1>" --style diagram-alternative --no-copy --json \
+  -o "$ASSETS/<slug>-1.png" > "$ASSETS/.<slug>-1.json" &
+```
+
+```json
+{"output_path": "/abs/path/<slug>-1.png", "format": "jpeg", "bytes": 412883,
+ "provider": "gemini", "model": "<id>", "size": "1024x1024", "quality": "standard",
+ "estimated_cost_usd": 0.04, "link": "![[<slug>-1.png]]", "dry_run": false}
+```
+
+- An image succeeded when the run exited 0 and `bytes` is above 0. A failed run leaves the file empty and exits non-zero; retry it on its own.
+- Build the links from `output_path`, not from the name you asked for: the CLI renames to `<slug>-1-1.png` when the file already existed.
+- `format` is read from the saved bytes, so no `file` call is needed.
+- Delete the `.json` files once the links are returned.
+
+**Without `--json`**, check each file by hand. Gemini may return JPEG despite a `.png` extension. This is harmless (most renderers content-sniff). Check with:
 
 ```bash
 stat -f '%z bytes  %N' <path>   # 0 bytes = failure (macOS); use `stat -c` on Linux
@@ -316,7 +335,7 @@ Requires `gen-image` CLI **≥ 0.7.0**; verify with `gen-image --list-templates`
 
 ## Cost Awareness
 
-If `[cost]` maps the active model id to a per-image price, use it for an exact total. Otherwise, image models charge per image (roughly $0.01-$0.04 each depending on model), so 10 images is on the order of a few tens of cents. Mention the rough total when batching 5 or more.
+If `[cost]` maps the active model id to a per-image price, use it for an exact total. The CLI's own `estimated_cost_usd` (in `--json` output) is a flat per-provider estimate, the same for every model of that provider, so prefer the `[cost]` map when it is set. Otherwise, image models charge per image (roughly $0.01-$0.04 each depending on model), so 10 images is on the order of a few tens of cents. Mention the rough total when batching 5 or more.
 
 ## Common Gotchas
 

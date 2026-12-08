@@ -3,6 +3,15 @@
 All notable changes to the gen-image plugin are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); this plugin uses semantic versioning.
 
+## [0.7.0]: 2026-12-09
+
+### Added
+- Verification through `--json` (CLI ≥ 0.13.0): each run reports the real
+  output path, the format of the saved bytes and the byte count, so the skill
+  no longer needs `stat` and `file`, and builds links from the path the CLI
+  actually wrote. Older CLIs keep the manual check.
+- A note that the CLI's `estimated_cost_usd` is a flat per-provider estimate.
+
 ## [0.6.1]: 2026-12-09
 
 ### Fixed
